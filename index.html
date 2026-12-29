@@ -194,6 +194,33 @@
     .info-value { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
     .info-detail { font-size: 0.82rem; color: var(--text-secondary); }
 
+    .season-line {
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .season-line.active-season {
+      background-color: var(--accent-amber-bg);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .season-pill {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background-color: var(--accent-amber);
+      color: #0b1120;
+      font-weight: 800;
+    }
+
     .disclaimer-banner {
       display: flex; align-items: flex-start; gap: 10px; background-color: var(--accent-amber-bg);
       border: 1px solid rgba(245, 158, 11, 0.3); color: var(--text-primary);
@@ -433,25 +460,20 @@
         </div>
         <div class="info-card highlight-blue">
           <span class="info-label">Piste / Runway</span>
-          <span class="info-value">08 / 26 – 840 × 20 m Asphalt</span>
-          <span class="info-detail">Versetzte Schwellen beachten (TORA/LDA laut AIP)</span>
+          <span class="info-value">08 / 26 – 840 × 20 m Asphalt + Grasbahn</span>
+          <span class="info-detail">Versetzte Schwellen beachten (TORA/LDA & Grasbahn laut AIP)</span>
         </div>
         <div class="info-card highlight-amber">
           <span class="info-label">Betriebszeiten</span>
-          <span class="info-value">Sommerzeit: 08:00 – Sunset</span>
-          <span class="info-detail">Winterzeit: 08:00 – 20:00 Uhr (Ortszeit)</span>
+          <div class="season-line" id="seasonSummerLine">
+            <span>Sommerzeit: 08:00 – Sonnenuntergang</span>
+            <span class="season-pill" id="seasonSummerBadge" style="display:none;">Aktuell gültig</span>
+          </div>
+          <div class="season-line" id="seasonWinterLine">
+            <span>Winterzeit: 08:00 – 20:00 Uhr (Ortszeit)</span>
+            <span class="season-pill" id="seasonWinterBadge" style="display:none;">Aktuell gültig</span>
+          </div>
         </div>
-        <div class="info-card highlight-blue">
-          <span class="info-label">Zoll & Passkontrolle</span>
-          <span class="info-value">Nicht-Schengen: 4 h vorher</span>
-          <span class="info-detail">Zollanmeldung: mind. 3 h vor An-/Abflug</span>
-        </div>
-      </div>
-
-      <div class="info-card highlight-red" style="margin-top: 14px;">
-        <span class="info-label">Lärmschutz-Hinweis</span>
-        <span class="info-value">Überflugverbote & Mindesthöhen beachten</span>
-        <span class="info-detail">Insbesondere über den umliegenden Straßen, Ortschaften im Bachgau sowie dem Park Schönbusch.</span>
       </div>
     </section>
 
@@ -784,6 +806,19 @@
     document.getElementById('modalCancel').addEventListener('click', () => { document.getElementById('confirmModal').classList.remove('open'); modalCallback = null; });
     document.getElementById('modalConfirm').addEventListener('click', () => { document.getElementById('confirmModal').classList.remove('open'); if (typeof modalCallback === 'function') modalCallback(); modalCallback = null; });
 
+    function isGermanDST(date = new Date()) {
+      const tzName = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', timeZoneName: 'short' }).format(date);
+      return tzName.includes('MESZ') || tzName.includes('GMT+2');
+    }
+
+    function updateSeasonHighlight() {
+      const isSummer = isGermanDST(new Date());
+      document.getElementById('seasonSummerLine').classList.toggle('active-season', isSummer);
+      document.getElementById('seasonWinterLine').classList.toggle('active-season', !isSummer);
+      document.getElementById('seasonSummerBadge').style.display = isSummer ? 'inline-block' : 'none';
+      document.getElementById('seasonWinterBadge').style.display = !isSummer ? 'inline-block' : 'none';
+    }
+
     function updateClock() {
       document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
@@ -1005,6 +1040,7 @@
 
     (function init() {
       applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || 'dark');
+      updateSeasonHighlight();
       updateClock(); setInterval(updateClock, 1000);
       loadChecklists(); calculateFees(); loadNotes(); loadContacts(); renderLocalDocs();
     })();
