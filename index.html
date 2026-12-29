@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>BfL Desk – EDFC (Aschaffenburg)</title>
   <style>
-    /* =========================================
-       DESIGN TOKENS & THEMES (AVIATION / TOWER)
-       ========================================= */
     :root {
       --bg-app: #0b1120;
       --bg-surface: #131c31;
@@ -73,7 +70,6 @@
     }
     button, input, select, textarea { font-family: inherit; color: inherit; }
 
-    /* TOPBAR */
     .topbar {
       position: fixed; top: 0; left: 0; right: 0; height: var(--header-height);
       background-color: var(--bg-surface); border-bottom: 1px solid var(--border-color);
@@ -116,7 +112,6 @@
     }
     .theme-toggle:hover { background-color: var(--bg-surface-hover); }
 
-    /* TAB-NAVIGATION */
     .tab-nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-height);
       background-color: var(--bg-surface); border-top: 1px solid var(--border-color);
@@ -131,7 +126,6 @@
     .tab-btn.active { color: var(--accent-blue); background-color: var(--accent-blue-bg); }
     .tab-btn:hover:not(.active) { color: var(--text-primary); background-color: var(--bg-surface-hover); }
 
-    /* MAIN CONTENT */
     .main-container { max-width: 1120px; margin: 0 auto; padding: calc(var(--header-height) + 18px) 16px calc(var(--nav-height) + 24px); }
     .tab-panel { display: none; animation: fadeIn 0.2s ease-out; }
     .tab-panel.active { display: block; }
@@ -162,6 +156,31 @@
     .info-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); font-weight: 700; }
     .info-value { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
     .info-detail { font-size: 0.82rem; color: var(--text-secondary); }
+
+    .metar-raw {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+      color: var(--accent-blue);
+    }
+    .metar-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+    .metar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
 
     .season-line {
       padding: 4px 8px; border-radius: 8px; border: 1px solid transparent;
@@ -199,7 +218,6 @@
     .progress-wrap { width: 100%; height: 12px; background-color: var(--bg-input); border-radius: 999px; overflow: hidden; border: 1px solid var(--border-subtle); margin-top: 8px; }
     .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-green)); border-radius: 999px; transition: width 0.3s ease; }
 
-    /* CHECKLISTEN */
     .checklist-item { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-md); background-color: var(--bg-input); border: 1px solid var(--border-subtle); margin-bottom: 10px; }
     .checklist-item.checked { border-color: rgba(16, 185, 129, 0.45); background-color: var(--accent-green-bg); }
     .checklist-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
@@ -208,7 +226,6 @@
     .checklist-item.checked .checklist-label { text-decoration: line-through; color: var(--text-secondary); }
     .checklist-note { width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--bg-surface); font-size: 0.85rem; }
 
-    /* GEBÜHRENRECHNER */
     .option-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
     .pill-btn { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border-color); background-color: var(--bg-input); color: var(--text-primary); font-size: 0.85rem; font-weight: 600; cursor: pointer; text-align: center; }
     .pill-btn.active { border-color: var(--accent-blue); background-color: var(--accent-blue-bg); color: var(--accent-blue); }
@@ -219,7 +236,6 @@
     .fee-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 0.92rem; border-bottom: 1px dashed var(--border-subtle); font-variant-numeric: tabular-nums; gap: 12px; }
     .fee-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; margin-top: 6px; font-size: 1.45rem; font-weight: 800; color: var(--accent-blue); font-variant-numeric: tabular-nums; }
 
-    /* FORMULARE & NOTIZEN */
     .form-group { margin-bottom: 14px; }
     .form-label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
     .form-control { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background-color: var(--bg-input); color: var(--text-primary); font-size: 0.95rem; }
@@ -234,40 +250,23 @@
     .note-time { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .note-text { font-size: 0.92rem; white-space: pre-wrap; margin-bottom: 10px; }
 
-    /* DOKU & NOTFALL – EINHEITLICHE BUTTON-AUSRICHTUNG */
     .doc-item {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 14px;
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      margin-bottom: 10px;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+      padding: 14px; background-color: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); margin-bottom: 10px;
     }
     .doc-info { flex: 1; min-width: 0; }
     .doc-info strong { display: block; font-size: 0.95rem; overflow-wrap: anywhere; }
     .doc-info span { display: block; font-size: 0.8rem; color: var(--text-secondary); overflow-wrap: anywhere; }
     .doc-action { flex-shrink: 0; }
-
-    @media (min-width: 600px) {
-      .doc-item {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: 14px;
-      }
-    }
+    @media (min-width: 600px) { .doc-item { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; } }
 
     .emergency-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; background-color: var(--accent-red-bg); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: var(--radius-md); margin-bottom: 10px; }
     .emergency-num { font-size: 1.35rem; font-weight: 800; color: var(--accent-red); font-variant-numeric: tabular-nums; flex-shrink: 0; }
-
     .phone-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; background-color: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); margin-bottom: 10px; }
     .phone-info { flex: 1; min-width: 0; }
     .phone-number { font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-blue); }
     .phone-card .btn { flex-shrink: 0; }
-
     .upload-box { border: 2px dashed var(--border-color); border-radius: var(--radius-md); padding: 18px; text-align: center; background-color: var(--bg-input); cursor: pointer; margin-bottom: 14px; }
 
     .toast { position: fixed; bottom: calc(var(--nav-height) + 16px); left: 50%; transform: translateX(-50%) translateY(20px); background-color: #1e293b; color: #f8fafc; border: 1px solid var(--accent-blue); padding: 10px 18px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 300; }
@@ -306,7 +305,6 @@
 </head>
 <body>
 
-  <!-- OBERE STATUSLEISTE -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon" aria-hidden="true">
@@ -338,7 +336,6 @@
     </div>
   </header>
 
-  <!-- TAB-NAVIGATION -->
   <nav class="tab-nav" aria-label="Hauptnavigation">
     <button class="tab-btn active" data-tab="dashboard">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
@@ -362,7 +359,6 @@
     </button>
   </nav>
 
-  <!-- HAUPTBEREICH -->
   <main class="main-container">
     <div class="print-header">
       <h1>BfL Desk – EDFC (Aschaffenburg / Großostheim-Ringheim)</h1>
@@ -423,6 +419,17 @@
           <div class="season-line" id="seasonWinterLine">
             <span>Winterzeit: 08:00 – 20:00 Uhr (Ortszeit)</span>
             <span class="season-pill" id="seasonWinterBadge" style="display:none;">Aktuell gültig</span>
+          </div>
+        </div>
+        <div class="info-card highlight-blue">
+          <div class="card-header" style="margin-bottom: 0;">
+            <span class="info-label">METAR (Nächste Station: EDDF, ~37 km)</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="refreshMetarBtn">Aktualisieren</button>
+          </div>
+          <div class="metar-raw" id="metarRaw">Lade EDDF METAR...</div>
+          <div class="metar-meta" id="metarMeta">Stand: –</div>
+          <div class="metar-actions">
+            <a href="https://metar-taf.com/de/metar/EDFC" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">metar-taf.com (EDFC)</a>
           </div>
         </div>
       </div>
@@ -592,18 +599,12 @@
         </div>
 
         <div class="phone-card">
-          <div class="phone-info">
-            <strong>Luftamt Nordbayern</strong>
-            <div class="phone-number">+49 (0) 911 527000</div>
-          </div>
+          <div class="phone-info"><strong>Luftamt Nordbayern</strong><div class="phone-number">+49 (0) 911 527000</div></div>
           <a href="tel:+49911527000" class="btn btn-primary btn-sm">Anrufen</a>
         </div>
 
         <div class="phone-card">
-          <div class="phone-info">
-            <strong>Luftaufsicht EDFC</strong>
-            <div class="phone-number">+49 (0) 6026 4933</div>
-          </div>
+          <div class="phone-info"><strong>Luftaufsicht EDFC</strong><div class="phone-number">+49 (0) 6026 4933</div></div>
           <a href="tel:+4960264933" class="btn btn-primary btn-sm">Anrufen</a>
         </div>
       </div>
@@ -629,6 +630,10 @@
         <div class="doc-item">
           <div class="doc-info"><strong>Zollabfertigung / grenzpolizeiliche Abfertigung</strong><span>Direktzugriff auf das Flugplatzportal EDFC (my.airport.software/EDFC)</span></div>
           <a href="https://my.airport.software/EDFC" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm doc-action">Portal öffnen</a>
+        </div>
+        <div class="doc-item">
+          <div class="doc-info"><strong>METAR / TAF EDFC (über metar-taf.com)</strong><span>Nächste Station EDDF (~37 km) – nicht für den betrieblichen Einsatz</span></div>
+          <a href="https://metar-taf.com/de/metar/EDFC" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm doc-action">METAR öffnen</a>
         </div>
         <div class="doc-item">
           <div class="doc-info"><strong>NOTAM Briefing Deutschland (NOTAM Info)</strong><span>Externer Schnellzugriff (inoffiziell – DFS AIS bleibt verbindlich)</span></div>
@@ -720,6 +725,33 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    /* METAR (EDDF als nächste Station zu EDFC) */
+    async function loadMetarEDDF() {
+      const rawEl = document.getElementById('metarRaw');
+      const metaEl = document.getElementById('metarMeta');
+      rawEl.textContent = 'Lade EDDF METAR...';
+      try {
+        const res = await fetch('https://aviationweather.gov/api/data/metar?ids=EDDF&format=json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const item = Array.isArray(data) ? data[0] : null;
+        if (!item || !item.rawOb) throw new Error('Keine Daten');
+
+        rawEl.textContent = item.rawOb;
+        const parts = [];
+        if (typeof item.wdir === 'number' && typeof item.wspd === 'number') parts.push(`Wind: ${item.wdir}° / ${item.wspd} kt`);
+        if (item.visib !== undefined) parts.push(`Sicht: ${item.visib}`);
+        if (typeof item.temp === 'number' && typeof item.dewp === 'number') parts.push(`T/Td: ${item.temp}°C / ${item.dewp}°C`);
+        if (typeof item.altim === 'number') parts.push(`QNH: ${Math.round(item.altim)} hPa`);
+        parts.push(`Abruf: ${new Date().toLocaleTimeString('de-DE')} LCL`);
+        metaEl.textContent = parts.join(' • ');
+      } catch (err) {
+        rawEl.textContent = 'Live-Abruf im Browser nicht verfügbar';
+        metaEl.textContent = 'Bitte externen Link prüfen (inoffiziell, nicht für den betrieblichen Einsatz).';
+      }
+    }
+    document.getElementById('refreshMetarBtn').addEventListener('click', loadMetarEDDF);
 
     function loadChecklists() { try { checklistState = JSON.parse(localStorage.getItem(STORAGE_KEYS.checklists) || '{}'); } catch (e) { checklistState = {}; } renderChecklists(); }
     function saveChecklists() { localStorage.setItem(STORAGE_KEYS.checklists, JSON.stringify(checklistState)); updateProgressBar(); }
@@ -824,7 +856,13 @@
       list.innerHTML = localDocs.map(doc => `<div class="doc-item"><div class="doc-info"><strong>${doc.name}</strong><span>${doc.size} • Nur lokal in dieser Sitzung</span></div><a href="${doc.url}" target="_blank" class="btn btn-primary btn-sm doc-action">Öffnen</a></div>`).join('');
     }
 
-    (function init() { applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || 'dark'); updateSeasonHighlight(); updateClock(); setInterval(updateClock, 1000); loadChecklists(); calculateFees(); loadNotes(); renderLocalDocs(); })();
+    (function init() {
+      applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || 'dark');
+      updateSeasonHighlight();
+      updateClock(); setInterval(updateClock, 1000);
+      loadMetarEDDF();
+      loadChecklists(); calculateFees(); loadNotes(); renderLocalDocs();
+    })();
   </script>
 </body>
 </html>
