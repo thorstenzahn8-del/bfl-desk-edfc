@@ -140,7 +140,7 @@
       background-color: var(--bg-surface); border: 1px solid var(--border-color);
       border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); margin-bottom: 16px;
     }
-    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
     .card-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
@@ -148,7 +148,8 @@
 
     .info-card {
       background-color: var(--bg-surface); border: 1px solid var(--border-color);
-      border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow-sm);
+      border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow-sm);
+      min-width: 0;
     }
     .info-card.highlight-amber { border-left: 4px solid var(--accent-amber); }
     .info-card.highlight-blue { border-left: 4px solid var(--accent-blue); }
@@ -160,19 +161,19 @@
 
     .metar-raw {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       background-color: var(--bg-input);
       border: 1px solid var(--border-subtle);
       border-radius: 8px;
       padding: 10px 12px;
-      overflow-x: auto;
-      white-space: nowrap;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
       color: var(--accent-blue);
     }
     .metar-meta {
-      display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.8rem; color: var(--text-secondary);
+      display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-secondary);
     }
-    .metar-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .metar-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 
     .season-line {
       padding: 4px 8px; border-radius: 8px; border: 1px solid transparent;
@@ -631,10 +632,6 @@
           <a href="https://my.airport.software/EDFC" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm doc-action">Portal öffnen</a>
         </div>
         <div class="doc-item">
-          <div class="doc-info"><strong>METAR / TAF EDFC (über metar-taf.com)</strong><span>Nächste Station EDDF (~37 km) – nicht für den betrieblichen Einsatz</span></div>
-          <a href="https://metar-taf.com/de/metar/EDFC" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm doc-action">METAR öffnen</a>
-        </div>
-        <div class="doc-item">
           <div class="doc-info"><strong>NOTAM Briefing Deutschland (NOTAM Info)</strong><span>Externer Schnellzugriff (inoffiziell – DFS AIS bleibt verbindlich)</span></div>
           <a href="https://notaminfo.com/latest?country=Germany" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm doc-action">NOTAMs öffnen</a>
         </div>
@@ -668,7 +665,6 @@
 
   <script>
     const STORAGE_KEYS = { theme: 'bfl_edfc_theme', checklists: 'bfl_edfc_checklists', notes: 'bfl_edfc_notes' };
-    // Optional: Eigenen Cloudflare Worker eintragen, z. B. 'https://edfc-metar.dein-account.workers.dev'
     const CUSTOM_METAR_ENDPOINT = 'https://edfc-metar.thorsten-zahn8.workers.dev/';
 
     const MTOW_TABLE = { 1000: 7.5, 1200: 10.0, 1400: 12.5, 1600: 15.0, 1800: 17.5, 2000: 20.0, 3000: 35.0, 4000: 50.0, 5000: 65.0, 6000: 80.0, 7000: 95.0, 8000: 110.0 };
@@ -728,7 +724,6 @@
     }
     document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
-    /* METAR (EDDF als nächste Station zu EDFC) */
     function parseRawMetar(raw) {
       const parts = [];
       const wind = raw.match(/\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b/);
@@ -774,13 +769,11 @@
                 if (typeof item.altim === 'number') meta.push(`QNH: ${Math.round(item.altim)} hPa`);
                 return { raw: item.rawOb, meta };
               }
-            } catch (_) { /* Fallback auf Text-Parsing */ }
+            } catch (_) { }
           }
 
           const line = text.split(/\r?\n/).map(l => l.trim()).find(l => l.includes('EDDF') || l.includes('METAR'));
-          if (line) {
-            return { raw: line, meta: parseRawMetar(line) };
-          }
+          if (line) return { raw: line, meta: parseRawMetar(line) };
         } catch (err) {
           lastError = err;
         }
@@ -795,11 +788,11 @@
       try {
         const result = await fetchMetarData();
         rawEl.textContent = result.raw;
-        const parts = [...result.meta, `Abruf: ${new Date().toLocaleTimeString('de-DE')} LCL`];
-        metaEl.textContent = parts.join(' • ');
+        const lines = [...result.meta, `Abruf: ${new Date().toLocaleTimeString('de-DE')} LCL`];
+        metaEl.innerHTML = lines.map(l => `<span>${l}</span>`).join('');
       } catch (err) {
         rawEl.textContent = 'Live-Abruf blockiert (' + (err && err.message ? err.message : 'Netzwerk/CORS') + ')';
-        metaEl.textContent = 'Ohne eigenen Worker/Proxy blockt der Browser oft. Nutze metar-taf.com oder den Worker-Weg.';
+        metaEl.innerHTML = '<span>Fallback: metar-taf.com (inoffiziell, nicht für den betrieblichen Einsatz).</span>';
       }
     }
     document.getElementById('refreshMetarBtn').addEventListener('click', loadMetarEDDF);
