@@ -668,6 +668,9 @@
 
   <script>
     const STORAGE_KEYS = { theme: 'bfl_edfc_theme', checklists: 'bfl_edfc_checklists', notes: 'bfl_edfc_notes' };
+    // Optional: Eigenen Cloudflare Worker eintragen, z. B. 'https://edfc-metar.dein-account.workers.dev'
+    const CUSTOM_METAR_ENDPOINT = '';
+
     const MTOW_TABLE = { 1000: 7.5, 1200: 10.0, 1400: 12.5, 1600: 15.0, 1800: 17.5, 2000: 20.0, 3000: 35.0, 4000: 50.0, 5000: 65.0, 6000: 80.0, 7000: 95.0, 8000: 110.0 };
     const DEFAULT_CHECKLISTS = [
       { category: 'Tägliche Pistenkontrolle (Runway Inspection)', items: [
@@ -726,21 +729,58 @@
     document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
     /* METAR (EDDF als nächste Station zu EDFC) */
-    async function fetchMetarJson() {
-      const targetUrl = 'https://aviationweather.gov/api/data/metar?ids=EDDF&format=json';
-      const endpoints = [
-        targetUrl,
-        'https://corsproxy.io/?' + encodeURIComponent(targetUrl),
-        'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl)
-      ];
+    function parseRawMetar(raw) {
+      const parts = [];
+      const wind = raw.match(/\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b/);
+      if (wind) parts.push(`Wind: ${wind[1]}° / ${wind[2]} kt${wind[3] ? ` (Böen ${wind[3]} kt)` : ''}`);
+      const vis = raw.match(/\b(\d{4}|CAVOK)\b/);
+      if (vis) parts.push(`Sicht: ${vis[1] === 'CAVOK' ? 'CAVOK' : `${vis[1]} m`}`);
+      const temp = raw.match(/\b(M?\d{2})\/(M?\d{2})\b/);
+      if (temp) parts.push(`T/Td: ${temp[1].replace('M', '-')}°C / ${temp[2].replace('M', '-')}°C`);
+      const qnh = raw.match(/\bQ(\d{4})\b/);
+      if (qnh) parts.push(`QNH: ${qnh[1]} hPa`);
+      return parts;
+    }
+
+    async function fetchMetarData() {
+      const awcJson = 'https://aviationweather.gov/api/data/metar?ids=EDDF&format=json';
+      const awcRaw = 'https://aviationweather.gov/api/data/metar?ids=EDDF&format=raw';
+      const candidates = [];
+      if (CUSTOM_METAR_ENDPOINT) candidates.push({ type: 'custom', url: CUSTOM_METAR_ENDPOINT });
+      candidates.push(
+        { type: 'json', url: awcJson },
+        { type: 'raw', url: awcRaw },
+        { type: 'raw', url: 'https://texttrace.org/metar/EDDF' },
+        { type: 'raw', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(awcRaw) }
+      );
+
       let lastError = null;
-      for (const url of endpoints) {
+      for (const c of candidates) {
         try {
-          const res = await fetch(url, { cache: 'no-store' });
+          const res = await fetch(c.url, { cache: 'no-store' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          const item = Array.isArray(data) ? data[0] : null;
-          if (item && item.rawOb) return item;
+          const text = (await res.text()).trim();
+          if (!text) throw new Error('Leer');
+
+          if (c.type === 'json' || c.type === 'custom') {
+            try {
+              const json = JSON.parse(text);
+              const item = Array.isArray(json) ? json[0] : json;
+              if (item && item.rawOb) {
+                const meta = [];
+                if (typeof item.wdir === 'number' && typeof item.wspd === 'number') meta.push(`Wind: ${item.wdir}° / ${item.wspd} kt`);
+                if (item.visib !== undefined) meta.push(`Sicht: ${item.visib}`);
+                if (typeof item.temp === 'number' && typeof item.dewp === 'number') meta.push(`T/Td: ${item.temp}°C / ${item.dewp}°C`);
+                if (typeof item.altim === 'number') meta.push(`QNH: ${Math.round(item.altim)} hPa`);
+                return { raw: item.rawOb, meta };
+              }
+            } catch (_) { /* Fallback auf Text-Parsing */ }
+          }
+
+          const line = text.split(/\r?\n/).map(l => l.trim()).find(l => l.includes('EDDF') || l.includes('METAR'));
+          if (line) {
+            return { raw: line, meta: parseRawMetar(line) };
+          }
         } catch (err) {
           lastError = err;
         }
@@ -753,18 +793,13 @@
       const metaEl = document.getElementById('metarMeta');
       rawEl.textContent = 'Lade EDDF METAR...';
       try {
-        const item = await fetchMetarJson();
-        rawEl.textContent = item.rawOb;
-        const parts = [];
-        if (typeof item.wdir === 'number' && typeof item.wspd === 'number') parts.push(`Wind: ${item.wdir}° / ${item.wspd} kt`);
-        if (item.visib !== undefined) parts.push(`Sicht: ${item.visib}`);
-        if (typeof item.temp === 'number' && typeof item.dewp === 'number') parts.push(`T/Td: ${item.temp}°C / ${item.dewp}°C`);
-        if (typeof item.altim === 'number') parts.push(`QNH: ${Math.round(item.altim)} hPa`);
-        parts.push(`Abruf: ${new Date().toLocaleTimeString('de-DE')} LCL`);
+        const result = await fetchMetarData();
+        rawEl.textContent = result.raw;
+        const parts = [...result.meta, `Abruf: ${new Date().toLocaleTimeString('de-DE')} LCL`];
         metaEl.textContent = parts.join(' • ');
       } catch (err) {
         rawEl.textContent = 'Live-Abruf blockiert (' + (err && err.message ? err.message : 'Netzwerk/CORS') + ')';
-        metaEl.textContent = 'Fallback: metar-taf.com (inoffiziell, nicht für den betrieblichen Einsatz).';
+        metaEl.textContent = 'Ohne eigenen Worker/Proxy blockt der Browser oft. Nutze metar-taf.com oder den Worker-Weg.';
       }
     }
     document.getElementById('refreshMetarBtn').addEventListener('click', loadMetarEDDF);
