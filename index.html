@@ -663,18 +663,12 @@
           <a href="tel:+49911527000" class="btn btn-primary btn-sm">Anrufen</a>
         </div>
 
-        <div class="phone-card" style="margin-bottom: 14px;">
+        <div class="phone-card">
           <div>
             <strong>Luftaufsicht EDFC</strong>
             <div class="phone-number">+49 (0) 6026 4933</div>
           </div>
           <a href="tel:+4960264933" class="btn btn-primary btn-sm">Anrufen</a>
-        </div>
-
-        <div class="grid-3">
-          <div class="form-group"><label class="form-label" for="contactLuftamt">Luftamt Nordbayern (lokal)</label><input type="text" id="contactLuftamt" class="form-control contact-input" placeholder="Telefonnummer eintragen..."></div>
-          <div class="form-group"><label class="form-label" for="contactVorstand">Vorstand / Betriebsleitung FSCA</label><input type="text" id="contactVorstand" class="form-control contact-input" placeholder="Telefonnummer eintragen..."></div>
-          <div class="form-group"><label class="form-label" for="contactTower">Tower-Notruf / Platz</label><input type="text" id="contactTower" class="form-control contact-input" placeholder="Telefonnummer eintragen..."></div>
         </div>
       </div>
 
@@ -736,8 +730,7 @@
     const STORAGE_KEYS = {
       theme: 'bfl_edfc_theme',
       checklists: 'bfl_edfc_checklists',
-      notes: 'bfl_edfc_notes',
-      contacts: 'bfl_edfc_contacts'
+      notes: 'bfl_edfc_notes'
     };
 
     const MTOW_TABLE = {
@@ -1009,23 +1002,7 @@
       saveNotes(); document.getElementById('noteForm').reset(); showToast('Eintrag lokal gespeichert');
     });
 
-    /* KONTAKTE & LOKALE DOKU */
-    function loadContacts() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.contacts) || '{}');
-        document.getElementById('contactLuftamt').value = saved.luftamt || '';
-        document.getElementById('contactVorstand').value = saved.vorstand || '';
-        document.getElementById('contactTower').value = saved.tower || '';
-      } catch (e) {}
-    }
-    document.querySelectorAll('.contact-input').forEach(inp => inp.addEventListener('input', () => {
-      localStorage.setItem(STORAGE_KEYS.contacts, JSON.stringify({
-        luftamt: document.getElementById('contactLuftamt').value,
-        vorstand: document.getElementById('contactVorstand').value,
-        tower: document.getElementById('contactTower').value
-      }));
-    }));
-
+    /* LOKALE DOKU */
     document.getElementById('fileUploadInput').addEventListener('change', e => {
       const files = Array.from(e.target.files || []);
       files.forEach(file => localDocs.push({ id: Date.now() + Math.random(), name: file.name, size: (file.size / 1024).toFixed(0) + ' KB', url: URL.createObjectURL(file) }));
@@ -1042,7 +1019,7 @@
       applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || 'dark');
       updateSeasonHighlight();
       updateClock(); setInterval(updateClock, 1000);
-      loadChecklists(); calculateFees(); loadNotes(); loadContacts(); renderLocalDocs();
+      loadChecklists(); calculateFees(); loadNotes(); renderLocalDocs();
     })();
   </script>
 </body>
