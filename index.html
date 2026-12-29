@@ -232,6 +232,7 @@
     .form-group { margin-bottom: 14px; }
     .form-label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
     .form-control { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background-color: var(--bg-input); color: var(--text-primary); font-size: 0.95rem; }
+    .form-control-uppercase { text-transform: uppercase; }
     textarea.form-control { min-height: 92px; resize: vertical; }
     .note-entry { background-color: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px; }
     .note-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -566,20 +567,22 @@
       <div class="card no-print">
         <div class="card-title" style="margin-bottom: 12px;">Neuen Eintrag erfassen</div>
         <form id="noteForm">
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="noteType">Typ</label>
-              <select id="noteType" class="form-control">
-                <option value="Lärmbeschwerde">Lärmbeschwerde</option>
-                <option value="Ramp Check / Kontrolle">Ramp Check / Kontrolle</option>
-                <option value="Technischer Mangel">Technischer Mangel</option>
-                <option value="Sonstiges">Sonstiges</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="noteCallsign">Kennzeichen / Info (optional)</label>
-              <input type="text" id="noteCallsign" class="form-control" placeholder="z. B. D-EABC oder Position Nord">
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="noteType">Typ</label>
+            <select id="noteType" class="form-control">
+              <option value="Lärmbeschwerde">Lärmbeschwerde</option>
+              <option value="Ramp Check / Kontrolle">Ramp Check / Kontrolle</option>
+              <option value="Technischer Mangel">Technischer Mangel</option>
+              <option value="Sonstiges">Sonstiges</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="noteCallsign">Luftfahrzeugkennzeichen</label>
+            <input type="text" id="noteCallsign" class="form-control form-control-uppercase" placeholder="z. B. D-EABC" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="noteAircraftType">Flugzeugtyp</label>
+            <input type="text" id="noteAircraftType" class="form-control" placeholder="z. B. Cessna 172, Piper PA-28, EC135">
           </div>
           <div class="form-group">
             <label class="form-label" for="noteDesc">Beschreibung</label>
@@ -899,6 +902,21 @@
       calculateFees(); showToast('Rechner zurückgesetzt');
     }
 
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    const callsignInput = document.getElementById('noteCallsign');
+    callsignInput.addEventListener('input', () => {
+      const start = callsignInput.selectionStart;
+      const end = callsignInput.selectionEnd;
+      const upper = callsignInput.value.toUpperCase();
+      if (callsignInput.value !== upper) {
+        callsignInput.value = upper;
+        callsignInput.setSelectionRange(start, end);
+      }
+    });
+
     function loadNotes() { try { notesState = JSON.parse(localStorage.getItem(STORAGE_KEYS.notes) || '[]'); } catch (e) { notesState = []; } renderNotes(); }
     function saveNotes() { localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(notesState)); renderNotes(); }
     function getBadgeClass(type) { return type.includes('Lärm') ? 'badge-laerm' : type.includes('Ramp') ? 'badge-ramp' : type.includes('Mangel') ? 'badge-mangel' : 'badge-sonst'; }
@@ -908,7 +926,11 @@
       list.innerHTML = '';
       notesState.forEach(entry => {
         const div = document.createElement('div'); div.className = 'note-entry';
-        div.innerHTML = `<div class="note-meta"><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span class="badge ${getBadgeClass(entry.type)}">${entry.type}</span>${entry.callsign ? `<strong style="font-size:0.88rem;">${entry.callsign}</strong>` : ''}</div><span class="note-time">${entry.timestamp}</span></div><div class="note-text">${entry.desc}</div>`;
+        const metaParts = [
+          entry.callsign ? `<strong style="font-size:0.88rem;">${escapeHtml(entry.callsign)}</strong>` : '',
+          entry.aircraftType ? `<span style="font-size:0.84rem; color:var(--text-secondary);">${escapeHtml(entry.aircraftType)}</span>` : ''
+        ].filter(Boolean).join(' • ');
+        div.innerHTML = `<div class="note-meta"><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span class="badge ${getBadgeClass(entry.type)}">${escapeHtml(entry.type)}</span>${metaParts}</div><span class="note-time">${escapeHtml(entry.timestamp)}</span></div><div class="note-text">${escapeHtml(entry.desc)}</div>`;
         const delBtn = document.createElement('button'); delBtn.className = 'btn btn-danger btn-sm no-print'; delBtn.textContent = 'Löschen';
         delBtn.addEventListener('click', () => openConfirm('Eintrag löschen', 'Eintrag dauerhaft entfernen?', () => { notesState = notesState.filter(n => n.id !== entry.id); saveNotes(); showToast('Eintrag gelöscht'); }));
         div.appendChild(delBtn); list.appendChild(div);
@@ -916,7 +938,14 @@
     }
     document.getElementById('noteForm').addEventListener('submit', e => {
       e.preventDefault(); const desc = document.getElementById('noteDesc').value.trim(); if (!desc) return;
-      notesState.unshift({ id: Date.now(), type: document.getElementById('noteType').value, callsign: document.getElementById('noteCallsign').value.trim(), desc, timestamp: new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr' });
+      notesState.unshift({
+        id: Date.now(),
+        type: document.getElementById('noteType').value,
+        callsign: callsignInput.value.trim().toUpperCase(),
+        aircraftType: document.getElementById('noteAircraftType').value.trim(),
+        desc,
+        timestamp: new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr'
+      });
       saveNotes(); document.getElementById('noteForm').reset(); showToast('Eintrag lokal gespeichert');
     });
 
@@ -940,7 +969,7 @@
       }
       list.innerHTML = localDocs.map(doc => `
         <div class="doc-item">
-          <div class="doc-info"><strong>${doc.name}</strong><span>${doc.size} • Nur lokal in dieser Sitzung</span></div>
+          <div class="doc-info"><strong>${escapeHtml(doc.name)}</strong><span>${escapeHtml(doc.size)} • Nur lokal in dieser Sitzung</span></div>
           <div class="doc-action" style="display:flex; gap:8px; flex-wrap:wrap;">
             <a href="${doc.url}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Öffnen</a>
             <button type="button" class="btn btn-danger btn-sm" onclick="removeLocalDoc(${doc.id})">Entfernen</button>
